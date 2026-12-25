@@ -1,0 +1,275 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const RSVP_WHATSAPP_NUMBER = "919910888417";
+  const SHARE_INVITE_URL = window.location.href.startsWith('http') ? window.location.href : 'https://shubh-weds-tripti-ecru.vercel.app/';
+
+  const royalToast = document.getElementById('royalToast');
+  let toastTimer;
+  function showRoyalToast(msg) {
+    if (!royalToast) return;
+    royalToast.textContent = msg;
+    royalToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => royalToast.classList.remove('show'), 2600);
+  }
+
+  const preloader = document.getElementById('royalPreloader');
+  window.addEventListener('load', () => setTimeout(() => preloader?.classList.add('hidden'), 240));
+  setTimeout(() => preloader?.classList.add('hidden'), 900);
+
+  const petalLayer = document.getElementById('petalLayer');
+  const petalColors = ['#cf185d', '#e09f7d', '#fde39c', '#0f6b4a'];
+  if (petalLayer) {
+    for (let i = 0; i < 12; i++) {
+      const p = document.createElement('span');
+      p.className = 'petal';
+      const sz = Math.random() * 7 + 6;
+      p.style.width = `${sz}px`;
+      p.style.height = `${sz * 0.75}px`;
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.background = petalColors[i % petalColors.length];
+      p.style.animationDuration = `${Math.random() * 8 + 8.5}s`;
+      p.style.animationDelay = `${Math.random() * 5}s`;
+      petalLayer.appendChild(p);
+    }
+  }
+
+  // Seamless 20s song loop (restarts automatically until user manually pauses)
+  const musicToggle = document.getElementById('musicToggle');
+  const vinylDisc = document.getElementById('vinylDisc');
+  const audio = document.getElementById('aurum-audio');
+  let userPaused = false;
+  let isPlaying = false;
+  let loopGuardTimer = null;
+
+  function syncAudioUi(playing) {
+    isPlaying = playing;
+    vinylDisc?.classList.toggle('spinning', playing);
+    musicToggle?.classList.toggle('is-playing', playing);
+  }
+
+  async function playSong(forceRestart = false) {
+    if (!audio) return false;
+    userPaused = false;
+    audio.loop = true;
+    audio.muted = false;
+    if (audio.volume === 0) audio.volume = 1;
+    try {
+      if (forceRestart) audio.currentTime = 0;
+      await audio.play();
+      syncAudioUi(true);
+      return true;
+    } catch {
+      syncAudioUi(false);
+      return false;
+    }
+  }
+
+  function pauseSong() {
+    userPaused = true;
+    clearTimeout(loopGuardTimer);
+    audio?.pause();
+    syncAudioUi(false);
+  }
+
+  if (audio) {
+    audio.loop = true;
+    audio.addEventListener('loadedmetadata', () => {
+      if (!userPaused && (gateOverlay?.classList.contains('opened') || gateOverlay?.classList.contains('gate-hidden'))) {
+        playSong(false);
+      }
+    });
+    audio.addEventListener('ended', () => {
+      if (userPaused) return;
+      clearTimeout(loopGuardTimer);
+      loopGuardTimer = setTimeout(() => playSong(true), 60);
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (userPaused || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      if (audio.duration - audio.currentTime <= 0.09 && !audio.paused) {
+        audio.currentTime = 0;
+      }
+    });
+    audio.addEventListener('play', () => syncAudioUi(true));
+    audio.addEventListener('pause', () => {
+      if (audio.ended && !userPaused) {
+        clearTimeout(loopGuardTimer);
+        loopGuardTimer = setTimeout(() => playSong(true), 60);
+        return;
+      }
+      syncAudioUi(false);
+    });
+    audio.addEventListener('error', () => {
+      syncAudioUi(false);
+      showRoyalToast('song.mp3 load nahi ho payi — file check karein');
+    });
+  }
+
+  const gateOverlay = document.getElementById('gateOverlay');
+  const skipBtn = document.getElementById('skipBtn');
+
+  function openGate() {
+    if (!gateOverlay || gateOverlay.classList.contains('opening')) return;
+    playSong(true);
+    gateOverlay.classList.add('opening');
+    setTimeout(() => gateOverlay.classList.add('opened'), 1450);
+  }
+
+  gateOverlay?.addEventListener('click', openGate);
+  skipBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    playSong(true);
+    gateOverlay?.classList.add('gate-hidden');
+    document.getElementById('formalInvite')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // First user interaction anywhere unlocks audio if not manually paused
+  const unlockOnce = () => {
+    if (!userPaused && !isPlaying) {
+      playSong(false);
+    }
+  };
+  document.addEventListener('pointerdown', unlockOnce, { passive: true });
+  document.addEventListener('keydown', unlockOnce, { passive: true });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !userPaused && (gateOverlay?.classList.contains('opened') || gateOverlay?.classList.contains('gate-hidden'))) {
+      playSong(false);
+    }
+  });
+
+  musicToggle?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (isPlaying) {
+      pauseSong();
+      showRoyalToast('Music Paused');
+    } else {
+      const ok = await playSong(false);
+      showRoyalToast(ok ? 'Music Playing (Loop)' : 'Tap again to play song.mp3');
+    }
+  });
+
+  document.getElementById('hashtagCopyBtn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText('#triptikeshubhdin').catch(() => {});
+    showRoyalToast('Hashtag Copied: #triptikeshubhdin');
+  });
+
+  const canvas = document.getElementById('scratchCanvas');
+  const ctx = canvas?.getContext('2d');
+  const promptEl = document.getElementById('scratchPrompt');
+  const heartDate = document.getElementById('revealedHeartDate');
+  let drawing = false, revealed = false;
+  if (ctx && canvas) {
+    ctx.beginPath();
+    ctx.moveTo(130, 222);
+    ctx.bezierCurveTo(130, 222, 18, 148, 18, 76);
+    ctx.bezierCurveTo(18, 38, 48, 14, 82, 14);
+    ctx.bezierCurveTo(106, 14, 122, 28, 130, 42);
+    ctx.bezierCurveTo(138, 28, 154, 14, 178, 14);
+    ctx.bezierCurveTo(212, 14, 242, 38, 242, 76);
+    ctx.bezierCurveTo(242, 148, 130, 222, 130, 222);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(20, 15, 240, 220);
+    grad.addColorStop(0, '#fde39c');
+    grad.addColorStop(1, '#cf185d');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    const pos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - r.left) * (canvas.width / r.width), y: (cy - r.top) * (canvas.height / r.height) };
+    };
+    const scratch = (e) => {
+      if (revealed) return;
+      const p = pos(e);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let clear = 0;
+      for (let i = 3; i < px.length; i += 32) if (px[i] === 0) clear++;
+      if (clear / (px.length / 32) > 0.62) {
+        revealed = true;
+        canvas.style.opacity = '0';
+        canvas.style.pointerEvents = 'none';
+        heartDate?.classList.add('dhak-dhak-date');
+        if (promptEl) promptEl.textContent = '09 FEB 2027';
+      }
+    };
+    canvas.addEventListener('mousedown', (e) => { drawing = true; scratch(e); });
+    canvas.addEventListener('mousemove', (e) => { if (drawing) scratch(e); });
+    window.addEventListener('mouseup', () => { drawing = false; });
+    canvas.addEventListener('touchstart', (e) => { drawing = true; scratch(e); }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => { if (drawing) scratch(e); }, { passive: true });
+    window.addEventListener('touchend', () => { drawing = false; });
+  }
+  heartDate?.addEventListener('click', () => {
+    heartDate.classList.remove('dhak-dhak-date');
+    void heartDate.offsetWidth;
+    heartDate.classList.add('dhak-dhak-date');
+    showRoyalToast('09 February 2027');
+  });
+
+  const target = new Date('2027-02-09T14:00:00+05:30').getTime();
+  const tick = () => {
+    const d = Math.max(0, target - Date.now());
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('cdDays', String(Math.floor(d / 86400000)).padStart(2, '0'));
+    set('cdHours', String(Math.floor((d / 3600000) % 24)).padStart(2, '0'));
+    set('cdMins', String(Math.floor((d / 60000) % 60)).padStart(2, '0'));
+    set('cdSecs', String(Math.floor((d / 1000) % 60)).padStart(2, '0'));
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  const COUNT_KEY = 'bride_hearts_count_v6';
+  const GIVEN_KEY = 'bride_hearts_given_v6';
+  let hearts = Number(localStorage.getItem(COUNT_KEY) || 0);
+  let hasGiven = localStorage.getItem(GIVEN_KEY) === '1';
+  const heartBtn = document.getElementById('heartSyncBtn');
+  const heartLbl = document.getElementById('heartSyncCount');
+  const renderHearts = () => {
+    if (heartLbl) heartLbl.textContent = `${hearts.toLocaleString('en-IN')} Hearts Sent to Tripti & Shubh`;
+    if (heartBtn) {
+      heartBtn.textContent = hasGiven ? '♥ Love Sent' : '♥ Send Love';
+      heartBtn.classList.toggle('sent', hasGiven);
+    }
+  };
+  renderHearts();
+  heartBtn?.addEventListener('click', () => {
+    if (hasGiven) {
+      showRoyalToast('Aapka love pehle hi bheja ja chuka hai');
+      return;
+    }
+    hearts += 1;
+    hasGiven = true;
+    localStorage.setItem(COUNT_KEY, String(hearts));
+    localStorage.setItem(GIVEN_KEY, '1');
+    renderHearts();
+    showRoyalToast('Love Sent');
+  });
+
+  document.getElementById('whatsappShareBtn')?.addEventListener('click', () => {
+    const msg = ['Tripti Weds Shubh', '09 February 2027 • Ghaziabad', '#triptikeshubhdin', SHARE_INVITE_URL].join('\n');
+    window.open(`https://wa.me/${RSVP_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  });
+
+  const lb = document.getElementById('photoLightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  const lbCap = document.getElementById('lightboxCaption');
+  document.querySelectorAll('.lightbox-trigger').forEach((img) => {
+    img.addEventListener('click', () => {
+      if (!lb || !lbImg || !lbCap) return;
+      lbImg.src = img.src;
+      lbCap.textContent = img.dataset.caption || 'Tripti & Shubh • Forever Begins';
+      lb.classList.add('open');
+    });
+  });
+  document.getElementById('closeLightboxBtn')?.addEventListener('click', () => lb?.classList.remove('open'));
+  lb?.addEventListener('click', (e) => { if (e.target === lb) lb.classList.remove('open'); });
+
+  const obs = new IntersectionObserver((entries) => entries.forEach((en) => en.isIntersecting && en.target.classList.add('visible')), { threshold: 0.1 });
+  document.querySelectorAll('.reveal-up').forEach((el) => obs.observe(el));
+});

@@ -1,0 +1,175 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const RSVP_WHATSAPP_NUMBER = "919910888417";
+  const SHARE_INVITE_URL = window.location.href.startsWith('http') ? window.location.href : 'https://shubh-weds-tripti-ecru.vercel.app/';
+
+  const royalToast = document.getElementById('royalToast');
+  let toastTimer;
+  function showRoyalToast(msg) {
+    if (!royalToast) return;
+    royalToast.textContent = msg;
+    royalToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => royalToast.classList.remove('show'), 2500);
+  }
+
+  const preloader = document.getElementById('royalPreloader');
+  window.addEventListener('load', () => setTimeout(() => preloader?.classList.add('hidden'), 300));
+  setTimeout(() => preloader?.classList.add('hidden'), 1000);
+
+  const petalLayer = document.getElementById('petalLayer');
+  const petalColors = ['#c9185b', '#e09f7d', '#fde29b', '#0f6b4a'];
+  if (petalLayer) {
+    for (let i = 0; i < 10; i++) {
+      const p = document.createElement('span');
+      p.className = 'petal';
+      const sz = Math.random() * 7 + 6;
+      p.style.width = `${sz}px`;
+      p.style.height = `${sz * 0.75}px`;
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.background = petalColors[i % petalColors.length];
+      p.style.animationDuration = `${Math.random() * 8 + 9}s`;
+      p.style.animationDelay = `${Math.random() * 5}s`;
+      petalLayer.appendChild(p);
+    }
+  }
+
+  const musicToggle = document.getElementById('musicToggle');
+  const vinylDisc = document.getElementById('vinylDisc');
+  const audio = document.getElementById('aurum-audio');
+  let isPlaying = false;
+  function startMusic() {
+    if (isPlaying) return;
+    isPlaying = true;
+    vinylDisc?.classList.add('spinning');
+    audio?.play().catch(() => {});
+  }
+  function stopMusic() {
+    isPlaying = false;
+    vinylDisc?.classList.remove('spinning');
+    audio?.pause();
+  }
+  musicToggle?.addEventListener('click', (e) => { e.stopPropagation(); isPlaying ? stopMusic() : startMusic(); });
+
+  const gateOverlay = document.getElementById('gateOverlay');
+  const skipBtn = document.getElementById('skipBtn');
+  function openGate() {
+    if (!gateOverlay || gateOverlay.classList.contains('opening')) return;
+    startMusic();
+    gateOverlay.classList.add('opening');
+    setTimeout(() => gateOverlay.classList.add('opened'), 1450);
+  }
+  gateOverlay?.addEventListener('click', openGate);
+  skipBtn?.addEventListener('click', () => {
+    gateOverlay?.classList.add('gate-hidden');
+    document.getElementById('formalInvite')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  document.getElementById('hashtagCopyBtn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText('#triptikeshubhdin').catch(() => {});
+    showRoyalToast('Hashtag Copied: #triptikeshubhdin ✨');
+  });
+
+  const canvas = document.getElementById('scratchCanvas');
+  const ctx = canvas?.getContext('2d');
+  const promptEl = document.getElementById('scratchPrompt');
+  const heartDate = document.getElementById('revealedHeartDate');
+  let drawing = false, revealed = false;
+  if (ctx && canvas) {
+    ctx.beginPath();
+    ctx.moveTo(130, 222);
+    ctx.bezierCurveTo(130, 222, 18, 148, 18, 76);
+    ctx.bezierCurveTo(18, 38, 48, 14, 82, 14);
+    ctx.bezierCurveTo(106, 14, 122, 28, 130, 42);
+    ctx.bezierCurveTo(138, 28, 154, 14, 178, 14);
+    ctx.bezierCurveTo(212, 14, 242, 38, 242, 76);
+    ctx.bezierCurveTo(242, 148, 130, 222, 130, 222);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(20, 15, 240, 220);
+    grad.addColorStop(0, '#fde29b');
+    grad.addColorStop(0.55, '#e09f7d');
+    grad.addColorStop(1, '#c9185b');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    const pos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (cx - r.left) * (canvas.width / r.width), y: (cy - r.top) * (canvas.height / r.height) };
+    };
+    const scratch = (e) => {
+      if (revealed) return;
+      const p = pos(e);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let clear = 0;
+      for (let i = 3; i < px.length; i += 32) if (px[i] === 0) clear++;
+      if (clear / (px.length / 32) > 0.62) {
+        revealed = true;
+        canvas.style.opacity = '0';
+        canvas.style.pointerEvents = 'none';
+        heartDate?.classList.add('dhak-dhak-date');
+        if (promptEl) promptEl.textContent = '♥ DHAK-DHAK • 09 FEB 2027 ✨';
+      }
+    };
+    canvas.addEventListener('mousedown', (e) => { drawing = true; scratch(e); });
+    canvas.addEventListener('mousemove', (e) => { if (drawing) scratch(e); });
+    window.addEventListener('mouseup', () => { drawing = false; });
+    canvas.addEventListener('touchstart', (e) => { drawing = true; scratch(e); }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => { if (drawing) scratch(e); }, { passive: true });
+    window.addEventListener('touchend', () => { drawing = false; });
+  }
+  heartDate?.addEventListener('click', () => {
+    heartDate.classList.remove('dhak-dhak-date');
+    void heartDate.offsetWidth;
+    heartDate.classList.add('dhak-dhak-date');
+    showRoyalToast('♥ 09 February 2027');
+  });
+
+  const target = new Date('2027-02-09T17:00:00+05:30').getTime();
+  const tick = () => {
+    const d = Math.max(0, target - Date.now());
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('cdDays', String(Math.floor(d / 86400000)).padStart(2, '0'));
+    set('cdHours', String(Math.floor((d / 3600000) % 24)).padStart(2, '0'));
+    set('cdMins', String(Math.floor((d / 60000) % 60)).padStart(2, '0'));
+    set('cdSecs', String(Math.floor((d / 1000) % 60)).padStart(2, '0'));
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  let hearts = Number(localStorage.getItem('bride_hearts_v1') || 0);
+  const heartLbl = document.getElementById('heartSyncCount');
+  const renderHearts = () => { if (heartLbl) heartLbl.textContent = `${hearts.toLocaleString('en-IN')} Hearts Sent to Tripti & Shubh`; };
+  renderHearts();
+  document.getElementById('heartSyncBtn')?.addEventListener('click', () => {
+    hearts++;
+    localStorage.setItem('bride_hearts_v1', String(hearts));
+    renderHearts();
+    showRoyalToast(`♥ Love Sent (${hearts})`);
+  });
+  document.getElementById('whatsappShareBtn')?.addEventListener('click', () => {
+    const msg = ['✨ *Tripti Weds Shubh* ✨', '09 February 2027 • Ghaziabad', '#triptikeshubhdin', SHARE_INVITE_URL].join('\n');
+    window.open(`https://wa.me/${RSVP_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  });
+
+  const lb = document.getElementById('photoLightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  const lbCap = document.getElementById('lightboxCaption');
+  document.querySelectorAll('.lightbox-trigger').forEach((img) => {
+    img.addEventListener('click', () => {
+      if (!lb || !lbImg || !lbCap) return;
+      lbImg.src = img.src;
+      lbCap.textContent = img.alt || '';
+      lb.classList.add('open');
+    });
+  });
+  document.getElementById('closeLightboxBtn')?.addEventListener('click', () => lb?.classList.remove('open'));
+  lb?.addEventListener('click', (e) => { if (e.target === lb) lb.classList.remove('open'); });
+
+  const obs = new IntersectionObserver((entries) => entries.forEach((en) => en.isIntersecting && en.target.classList.add('visible')), { threshold: 0.1 });
+  document.querySelectorAll('.reveal-up').forEach((el) => obs.observe(el));
+});
