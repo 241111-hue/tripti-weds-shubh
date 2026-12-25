@@ -1028,3 +1028,41 @@ img {
   .gate-overlay, .vinyl-btn, .skip-btn { display: none !important; }
   body { background: #fff !important; }
 }
+.venue-block .venue-name,
+.venue-block .venue-addr,
+.venue-block .venue-city {
+  display: block;
+  margin: 4px 0;
+  line-height: 1.45;
+}
+.venue-block .venue-addr { margin-top: 6px; }
+.venue-block .venue-city { margin-bottom: 10px; }
+.venue-num {
+  font-family: 'Montserrat', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-num {
+  font-family: inherit !important;
+  font-weight: inherit !important;
+  letter-spacing: inherit !important;
+  font-variant-numeric: normal !important;
+}
+
+.venue-block .venue-name,
+.venue-block .venue-addr,
+.venue-block .venue-city {
+  display: block;
+  margin: 4px 0;
+  line-height: 1.45;
+}
+.venue-block .venue-addr { margin-top: 6px; }
+.venue-block .venue-city { margin-bottom: 10px; }
+.venue-num {
+  font-family: inherit !important;
+  font-weight: inherit !important;
+  letter-spacing: inherit !important;
+  font-variant-numeric: normal !important;
+}

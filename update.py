@@ -19,6 +19,11 @@ CONTACT_PHONE_WA = "919910888417"
 INSTAGRAM_URL = "https://www.instagram.com/triptikeshubhdin?dmpr=d29lbzRwNjBmejd2"
 TARGET_HASHTAG = "#triptikeshubhdin"
 TARGET_VENUE = "Crystal Hall by Red Carpets Continental"
+TARGET_WEDDING_VENUE = "THE AURUM"
+TARGET_WEDDING_ADDR = "RAJ NAGAR EXTENSION"
+TARGET_WEDDING_CITY = "GHAZIABAD"
+TARGET_WEDDING_MAP_URL = "https://maps.google.com/?q=The+Aurum+Raj+Nagar+Extension+Ghaziabad"
+OG_BANNER_OVERRIDE = "Banner-og.jpg?v=3"
 PHOTO_CAPTION = "Tripti &amp; Shubh • Forever Begins"
 
 SAGAN_BOX_HTML = """<div class="event-details-box">
@@ -66,7 +71,12 @@ def build_share_urls(banner_file: str, base_url: str) -> tuple[str, str]:
     clean_base = (base_url or DEFAULT_LIVE_URL).strip().rstrip("/")
     if not clean_base.startswith(("http://", "https://")):
         clean_base = DEFAULT_LIVE_URL
-    return f"{clean_base}/", f"{clean_base}/{banner_file}"
+    share_banner = (
+        OG_BANNER_OVERRIDE
+        if banner_file.lower().startswith("banner.") and (BASE / "Banner-og.jpg").exists()
+        else banner_file
+    )
+    return f"{clean_base}/", f"{clean_base}/{share_banner}"
 
 
 def strip_and_replace_phones(text: str) -> str:
@@ -207,6 +217,40 @@ def _replace_card_timing_with_box(html: str, date_attr: str, box_html: str) -> s
     return card_pat.sub(_patch_card, html, count=1)
 
 
+def patch_wedding_venue(html: str) -> str:
+    venue_block = (
+        '<div class="venue-block">\n'
+        '            <span class="venue-lbl">VENUE</span>\n'
+        f'            <h4 class="venue-name">{TARGET_WEDDING_VENUE}</h4>\n'
+        f'            <p class="venue-addr">{TARGET_WEDDING_ADDR}</p>\n'
+        f'            <p class="venue-city">{TARGET_WEDDING_CITY}</p>\n'
+        '            <br/>\n'
+        f'            <a href="{TARGET_WEDDING_MAP_URL}" target="_blank" rel="noopener" class="map-btn"><span>📍</span> VIEW ON MAPS</a>\n'
+        '          </div>'
+    )
+    card_pat = re.compile(
+        r'(<div class="event-card[^"]*"[^>]*data-event-date="2027-02-09"[^>]*>.*?)(<div class="venue-block\b.*?</div\s*>\s*</div>)',
+        re.DOTALL | re.IGNORECASE,
+    )
+    return card_pat.sub(lambda m: m.group(1) + venue_block + "\n        </div>", html, count=1)
+
+
+def patch_venue_numbers(html: str) -> str:
+    replacements = (
+        (
+            r'(?<!<span class="venue-num">)\b3RD\b(?!</span>)(\s+FLOOR,\s*MAHARANI\s+HOTEL)',
+            r'<span class="venue-num">3RD</span>\1',
+        ),
+        (
+            r'(?<!<span class="venue-num">)\bR-13/80\b(?!</span>)(,\s*RAJ\s+NAGAR)',
+            r'<span class="venue-num">R-13/80</span>\1',
+        ),
+    )
+    for pattern, repl in replacements:
+        html = re.sub(pattern, repl, html, flags=re.IGNORECASE)
+    return html
+
+
 def patch_index_html(banner_file: str, base_url: str) -> None:
     path = BASE / "index.html"
     html = backup_file(path)
@@ -258,6 +302,8 @@ def patch_index_html(banner_file: str, base_url: str) -> None:
         flags=re.DOTALL,
     )
     html = _replace_card_timing_with_box(html, "2027-02-05", SAGAN_BOX_HTML)
+    html = patch_wedding_venue(html)
+    html = patch_venue_numbers(html)
 
     caricature_file = detect_image_file("Caricature", ".jpeg")
     html = re.sub(
