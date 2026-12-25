@@ -366,7 +366,7 @@ img {
   z-index: 1500;
   perspective: 1600px;
   overflow: hidden;
-  background: #14080b;
+  background: transparent;
   transition: opacity 0.85s ease, visibility 0.85s ease;
 }
 
@@ -435,7 +435,7 @@ img {
   position: relative;
   height: 100dvh;
   min-height: 540px;
-  background: #2b0d12;
+  background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.16), transparent 55%), linear-gradient(180deg, #5a0b1c 0%, #2b0d12 55%, #190509 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -469,9 +469,10 @@ img {
   overflow: hidden;
   pointer-events: none;
   background-color: #2b0d12;
-  background-image: url('Open.jpeg'), url('images/palace.jpg'), url('palace.jpg');
+  background-image: linear-gradient(180deg, rgba(122, 12, 36, 0.55) 0%, rgba(74, 6, 20, 0.72) 55%, rgba(25, 5, 9, 0.9) 100%), url('Open.jpeg'), url('images/palace.jpg'), url('palace.jpg');
   background-size: cover;
   background-position: center center;
+  transition: opacity 0.65s ease, filter 0.65s ease;
 }
 
 .hero-palace-img {
@@ -482,6 +483,8 @@ img {
   object-fit: cover;
   object-position: center center;
   z-index: 2;
+  opacity: 1;
+  transition: opacity 0.65s ease, transform 0.65s ease;
   animation: slowHeroBreath 20s ease-in-out infinite alternate;
 }
 
@@ -512,7 +515,7 @@ img {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: linear-gradient(180deg, rgba(28, 8, 12, 0.1) 0%, transparent 28%, transparent 78%, rgba(28, 8, 12, 0.5) 100%);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.12) 0%, transparent 28%, transparent 78%, rgba(28, 8, 12, 0.5) 100%);
 }
 
 .scroll-cue {

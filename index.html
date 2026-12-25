@@ -10,6 +10,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="Open.jpeg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&family=Noto+Serif+Devanagari:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 <!-- AURUM_OG_HEAD_START -->
@@ -72,7 +73,7 @@
       <button class="skip-btn" id="skipBtn">SKIP &rsaquo;</button>
 
       <div class="palace-backdrop" id="palaceBackdrop">
-        <img src="Open.jpeg" alt="Royal Palace Open View" class="hero-palace-img" id="heroPalaceImg" decoding="async" />
+        <img src="Open.jpeg" alt="Royal Palace Open View" class="hero-palace-img" id="heroPalaceImg" decoding="sync" fetchpriority="high" />
         <div class="hero-fireflies" id="heroFireflies" aria-hidden="true"></div>
         <div class="hero-vignette"></div>
       </div>
@@ -273,18 +274,6 @@
             <p><strong>EVENING:</strong> DRINKS, DANCE &amp; DINE</p>
           </div>
 
-          
-
-
-
-          
-
-
-
-          
-
-
-
           <div class="event-art-frame jharokha-frame">
             <img src="2.png" alt="Sagan Ceremony" class="event-custom-img" decoding="async" />
             <div class="jharokha-arch-overlay"></div>
@@ -402,3 +391,4 @@
   <audio id="aurum-audio" src="song.mp3" preload="auto" loop></audio>
 </body>
 </html>
+
