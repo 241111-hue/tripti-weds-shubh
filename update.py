@@ -14,7 +14,7 @@ HEAD_END = "<!-- AURUM_OG_HEAD_END -->"
 BODY_START = "<!-- AURUM_SUITE_BODY_START -->"
 BODY_END = "<!-- AURUM_SUITE_BODY_END -->"
 
-DEFAULT_LIVE_URL = "https://shubh-weds-tripti-ecru.vercel.app"
+DEFAULT_LIVE_URL = "https://tripti-weds-shubh.vercel.app"
 CONTACT_PHONE_WA = "919910888417"
 INSTAGRAM_URL = "https://www.instagram.com/triptikeshubhdin?dmpr=d29lbzRwNjBmejd2"
 TARGET_HASHTAG = "#triptikeshubhdin"
