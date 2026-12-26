@@ -26,6 +26,13 @@ TARGET_WEDDING_MAP_URL = "https://maps.google.com/?q=The+Aurum+Raj+Nagar+Extensi
 OG_BANNER_OVERRIDE = "Banner-og.jpg?v=3"
 PHOTO_CAPTION = "Tripti &amp; Shubh • Forever Begins"
 
+EVENT_IMAGE_MAP = {
+    "2027-01-30": "Mata ki Chowki.jpeg",
+    "2027-02-05": "Sagan ceremony.jpeg",
+    "2027-02-08": "Mehendi.jpeg",
+    "2027-02-09": "Wedding.jpeg",
+}
+
 SAGAN_BOX_HTML = """<div class="event-details-box">
   <p><strong>SAGAN CEREMONY:</strong> 5:30 PM</p>
   <p><strong>DINNER:</strong> 8:00 PM ONWARDS</p>
@@ -57,13 +64,14 @@ def detect_image_file(stem: str, default_ext: str) -> str:
     return f"{stem}{default_ext}"
 
 
-def backup_file(path: Path) -> str:
+def read_and_optional_backup(path: Path, make_backup: bool) -> str:
     if not path.exists():
         return ""
     content = path.read_text(encoding="utf-8", errors="ignore")
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    bak = path.with_name(f"{path.name}.bak_{stamp}")
-    bak.write_text(content, encoding="utf-8")
+    if make_backup:
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        bak = path.with_name(f"{path.name}.bak_{stamp}")
+        bak.write_text(content, encoding="utf-8")
     return content
 
 
@@ -217,6 +225,16 @@ def _replace_card_timing_with_box(html: str, date_attr: str, box_html: str) -> s
     return card_pat.sub(_patch_card, html, count=1)
 
 
+def patch_event_images(html: str) -> str:
+    for date_attr, img_name in EVENT_IMAGE_MAP.items():
+        card_pat = re.compile(
+            rf'(<div class="event-card[^"]*"[^>]*data-event-date="{re.escape(date_attr)}"[^>]*>.*?<img\s+src=")[^"]+(")',
+            re.DOTALL | re.IGNORECASE,
+        )
+        html = card_pat.sub(rf"\g<1>{img_name}\2", html, count=1)
+    return html
+
+
 def patch_wedding_venue(html: str) -> str:
     venue_block = (
         '<div class="venue-block">\n'
@@ -251,9 +269,9 @@ def patch_venue_numbers(html: str) -> str:
     return html
 
 
-def patch_index_html(banner_file: str, base_url: str) -> None:
+def patch_index_html(banner_file: str, base_url: str, make_backup: bool) -> None:
     path = BASE / "index.html"
-    html = backup_file(path)
+    html = read_and_optional_backup(path, make_backup)
     if not html:
         return
 
@@ -302,6 +320,7 @@ def patch_index_html(banner_file: str, base_url: str) -> None:
         flags=re.DOTALL,
     )
     html = _replace_card_timing_with_box(html, "2027-02-05", SAGAN_BOX_HTML)
+    html = patch_event_images(html)
     html = patch_wedding_venue(html)
     html = patch_venue_numbers(html)
 
@@ -329,7 +348,6 @@ def patch_index_html(banner_file: str, base_url: str) -> None:
         )
         html = html[: track_match.start(2)] + single_slide + html[track_match.end(2) :]
 
-    # Cleanup accidental triple </div> immediately after carousel-wrapper closing </div>
     html = re.sub(
         r'(<div class="carousel-wrapper" id="carouselWrapper">.*?</div>\s*</div>)\s*</div>',
         r"\1",
@@ -339,7 +357,6 @@ def patch_index_html(banner_file: str, base_url: str) -> None:
     )
 
     html = remove_div_by_class(html, "carousel-dots")
-
     html = strip_and_replace_phones(html)
     path.write_text(html, encoding="utf-8")
 
@@ -353,9 +370,9 @@ def verify_script_syntax(path: Path) -> None:
         raise RuntimeError(f"script.js syntax check failed:\n{res.stderr.strip()}")
 
 
-def patch_script_js() -> None:
+def patch_script_js(make_backup: bool) -> None:
     path = BASE / "script.js"
-    js = backup_file(path)
+    js = read_and_optional_backup(path, make_backup)
     if not js:
         return
     js = re.sub(
@@ -382,10 +399,10 @@ def check_media_assets(banner_file: str) -> None:
         "Gate.jpeg",
         "Open.jpeg",
         "one.jpeg",
-        "1.png",
-        "2.png",
-        "3.png",
-        "4.png",
+        "Mata ki Chowki.jpeg",
+        "Sagan ceremony.jpeg",
+        "Mehendi.jpeg",
+        "Wedding.jpeg",
     ):
         p = BASE / name
         print(f"[check] {name}: {'FOUND' if p.exists() else 'MISSING'}")
@@ -398,14 +415,20 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_LIVE_URL,
         help=f"Live HTTPS base URL (default: {DEFAULT_LIVE_URL})",
     )
+    parser.add_argument(
+        "--no-backup",
+        action="store_true",
+        help="Skip creating .bak_* files",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    make_backup = not args.no_backup
     banner_file = detect_banner_file()
-    patch_index_html(banner_file, args.base_url)
-    patch_script_js()
+    patch_index_html(banner_file, args.base_url, make_backup)
+    patch_script_js(make_backup)
     check_media_assets(banner_file)
     print("Safely updated index.html and script.js")
 

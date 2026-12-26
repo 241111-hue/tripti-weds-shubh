@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openRoyalGate() {
     if (!gateOverlay || gateOverlay.classList.contains('opening')) return;
-    startWeddingMusic(true);
+    startWeddingMusic(!isPlaying);
     spawnFallingPetals(18, true);
     gateOverlay.classList.add('opening');
     setTimeout(() => gateOverlay.classList.add('opened'), 1550);
