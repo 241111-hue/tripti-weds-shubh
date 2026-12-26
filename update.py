@@ -131,6 +131,27 @@ def remove_div_by_class(html: str, class_name: str) -> str:
     return html
 
 
+def replace_div_inner_by_id(html: str, div_id: str, new_inner: str) -> str:
+    pattern = re.compile(
+        rf'<div[^>]*\bid=["\']{re.escape(div_id)}["\'][^>]*>',
+        re.IGNORECASE,
+    )
+    m = pattern.search(html)
+    if not m:
+        return html
+    depth = 1
+    pos = m.end()
+    tag_re = re.compile(r"</?div\b[^>]*>", re.IGNORECASE)
+    for tm in tag_re.finditer(html, pos):
+        if tm.group(0).startswith("</"):
+            depth -= 1
+            if depth == 0:
+                return html[: m.end()] + new_inner + html[tm.start() :]
+        else:
+            depth += 1
+    return html
+
+
 def remove_divs_by_class_within(fragment: str, class_name: str) -> str:
     pattern = re.compile(
         rf'<div[^>]*class=["\'][^"\']*\b{re.escape(class_name)}\b[^"\']*["\'][^>]*>',
@@ -281,6 +302,12 @@ def patch_venue_numbers(html: str) -> str:
     return html
 
 
+def verify_index_integrity(html: str) -> None:
+    for marker in ("</body>", "</html>", 'id="ashirwadWallCard"'):
+        if marker not in html:
+            raise RuntimeError(f"index.html integrity check failed: missing {marker}")
+
+
 def patch_index_html(banner_file: str, base_url: str, make_backup: bool) -> None:
     path = BASE / "index.html"
     html = read_and_optional_backup(path, make_backup)
@@ -347,30 +374,17 @@ def patch_index_html(banner_file: str, base_url: str, make_backup: bool) -> None
     )
 
     slide_photo = detect_image_file("one", ".jpeg")
-    track_match = re.search(
-        r'(<div class="carousel-track" id="carouselTrack">)(.*?)(</div>)',
-        html,
-        flags=re.DOTALL,
+    single_slide = (
+        '\n            <div class="photo-slide active" data-index="0">\n'
+        f'              <img src="{slide_photo}" alt="{PHOTO_CAPTION}" class="lightbox-trigger" decoding="async" />\n'
+        '              <span class="zoom-hint-badge">🔍</span>\n'
+        '            </div>\n          '
     )
-    if track_match:
-        single_slide = (
-            '\n            <div class="photo-slide active" data-index="0">\n'
-            f'              <img src="{slide_photo}" alt="{PHOTO_CAPTION}" class="lightbox-trigger" decoding="async" />\n'
-            '              <span class="zoom-hint-badge">🔍</span>\n'
-            '            </div>\n          '
-        )
-        html = html[: track_match.start(2)] + single_slide + html[track_match.end(2) :]
-
-    html = re.sub(
-        r'(<div class="carousel-wrapper" id="carouselWrapper">.*?</div>\s*</div>)\s*</div>',
-        r"\1",
-        html,
-        count=1,
-        flags=re.DOTALL,
-    )
+    html = replace_div_inner_by_id(html, "carouselTrack", single_slide)
 
     html = remove_div_by_class(html, "carousel-dots")
     html = strip_and_replace_phones(html)
+    verify_index_integrity(html)
     path.write_text(html, encoding="utf-8")
 
 

@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const RSVP_WHATSAPP_NUMBER = "919910888417"; // Apna WhatsApp number digits mein daalein (e.g. 9198XXXXXXXX)
   const SHARE_INVITE_URL = window.location.href.startsWith('http')
     ? window.location.href
-    : 'https://shubh-weds-tripti-ecru.vercel.app/';
+    : 'https://tripti-weds-shubh.vercel.app/';
 
   /* ================= HELPER: ROYAL TOAST ================= */
   const royalToast = document.getElementById('royalToast');
@@ -95,6 +95,75 @@ document.addEventListener('DOMContentLoaded', () => {
     if (postcardLine) postcardLine.textContent = cleanGuest;
     if (guestInput) guestInput.value = cleanGuest;
   }
+
+  /* ================= 0C. ?event= SINGLE-EVENT LINKS (STRICT LOCK) ================= */
+  /* AURUM_EVENT_FILTER_START */
+  const EVENT_CONFIGS = {
+    chowki: {
+      title: 'Mata Ki Chowki • 30 Jan 2027',
+      dates: ['2027-01-30'],
+    },
+    sagan: {
+      title: 'Sagan Ceremony • 05 Feb 2027',
+      dates: ['2027-02-05'],
+    },
+    mehendi: {
+      title: 'Mehndi • 08 Feb 2027',
+      dates: ['2027-02-08'],
+    },
+    mehndi: {
+      title: 'Mehndi • 08 Feb 2027',
+      dates: ['2027-02-08'],
+    },
+    wedding: {
+      title: 'Wedding • 09 Feb 2027',
+      dates: ['2027-02-09'],
+    },
+  };
+  const rawEvent = (new URLSearchParams(window.location.search).get('event') || '').trim().toLowerCase();
+  const activeEventConfig = EVENT_CONFIGS[rawEvent] || null;
+
+  function applyEventFilter(config) {
+    const allCards = Array.from(document.querySelectorAll('.event-card[data-event-date]'));
+    const cityJourney = document.querySelector('.city-journey');
+    const banner = document.getElementById('eventFilterBanner');
+    const label = document.getElementById('eventFilterLabel');
+    const showAllBtn = document.getElementById('showAllEventsBtn');
+
+    if (showAllBtn) showAllBtn.style.display = 'none';
+
+    if (!config) {
+      allCards.forEach((c) => {
+        c.style.display = '';
+        c.style.border = '';
+        c.style.boxShadow = '';
+      });
+      if (cityJourney) cityJourney.style.display = '';
+      if (banner) banner.style.display = 'none';
+      return;
+    }
+
+    allCards.forEach((card) => {
+      const matched = config.dates.includes(card.dataset.eventDate);
+      card.style.display = matched ? '' : 'none';
+      card.style.border = matched ? '2px solid #d97706' : '';
+      card.style.boxShadow = matched ? '0 12px 30px rgba(217, 119, 6, 0.22)' : '';
+    });
+
+    if (cityJourney) {
+      cityJourney.style.display = config.dates.includes('2027-02-09') ? '' : 'none';
+    }
+
+    if (banner && label) {
+      label.textContent = `INVITED FOR: ${config.title.toUpperCase()}`;
+      banner.style.display = 'block';
+    }
+  }
+
+  if (activeEventConfig) {
+    applyEventFilter(activeEventConfig);
+  }
+  /* AURUM_EVENT_FILTER_END */
 
   /* ================= 1. AUDIO CHIME + SONG TOGGLE ================= */
   const musicToggle = document.getElementById('musicToggle');
@@ -435,9 +504,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('whatsappShareBtn')?.addEventListener('click', () => {
+    const eventLine = activeEventConfig ? activeEventConfig.title : '09 February 2027 • Ghaziabad';
     const shareText = [
       '✨ *Tripti Weds Shubh* ✨',
-      '09 February 2027 • Ghaziabad',
+      eventLine,
       `♥ Hearts Sent: ${heartCount}`,
       '#triptikeshubhdin',
       SHARE_INVITE_URL
@@ -517,7 +587,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const lines = [
       '*Royal Wedding RSVP — Tripti & Shubh*',
-      '09 Feb 2027 • Ghaziabad',
+      activeEventConfig ? activeEventConfig.title : '09 Feb 2027 • Ghaziabad',
       `*Name:* ${name}`,
       `*Phone:* ${phone}`,
       `*Side:* ${guestSide}`,
@@ -568,4 +638,144 @@ document.addEventListener('DOMContentLoaded', () => {
       if (dotsWrap) dotsWrap.style.display = 'none';
     }
   }
+
+  /* ================= 10. ROYAL ASHIRWAD WALL (BRIDE SHEET + LOCAL) ================= */
+  (function initRoyalAshirwadWall() {
+    const SHEET1_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxdzcKAVVgZiEv__utyhhpkTqwxMGH5-7Z-YRFuR5SRRV8ayKIqlH-NMa3CeOqNAwS5/exec";
+    const LOCAL_STORAGE_KEY = "tripti_ashirwad_wishes_v1";
+    const DEFAULT_BLESSINGS = [
+      {
+        name: "Mrs. Lucky & Mr. Anil Grover",
+        relation: "Bride's Parents",
+        message: "May Almighty bless Tripti & Shubh with lifelong love, grace, and togetherness."
+      }
+    ];
+
+    const form = document.getElementById("ashirwadForm");
+    const listEl = document.getElementById("ashirwadList");
+    const statusEl = document.getElementById("ashirwadStatus");
+    const countBadge = document.getElementById("ashirwadCountBadge");
+    const submitBtn = document.getElementById("wishSubmitBtn");
+
+    if (!form || !listEl) return;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function readLocalWishes() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        const parsed = JSON.parse(raw || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalWish(wish) {
+      const current = readLocalWishes();
+      current.unshift(wish);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(current.slice(0, 100)));
+    }
+
+    function mergeWishes(remoteWishes) {
+      const localWishes = readLocalWishes();
+      const combined = [...(Array.isArray(remoteWishes) ? remoteWishes : []), ...localWishes, ...DEFAULT_BLESSINGS];
+      const seen = new Set();
+      return combined.filter((item) => {
+        if (!item || !item.name || !item.message) return false;
+        const key = `${String(item.name).trim().toLowerCase()}|${String(item.message).trim().toLowerCase()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function setStatus(msg) {
+      if (!statusEl) return;
+      statusEl.textContent = msg || "";
+      statusEl.style.display = msg ? "block" : "none";
+    }
+
+    function renderWishes(wishes) {
+      const finalList = Array.isArray(wishes) ? wishes : [];
+      if (countBadge) {
+        countBadge.textContent = `${finalList.length} ${finalList.length === 1 ? "Blessing" : "Blessings"}`;
+      }
+      if (!finalList.length) {
+        listEl.innerHTML = "";
+        return;
+      }
+      listEl.innerHTML = finalList
+        .map(
+          (w) => `
+            <article class="ashirwad-item">
+              <div class="ashirwad-meta">
+                <strong>❖ ${escapeHtml(w.name)}</strong>
+                ${w.relation ? `<span class="ashirwad-relation">${escapeHtml(w.relation)}</span>` : ""}
+              </div>
+              <p class="ashirwad-msg">“${escapeHtml(w.message)}”</p>
+            </article>
+          `
+        )
+        .join("");
+    }
+
+    async function loadWishes() {
+      setStatus("");
+      renderWishes(mergeWishes([]));
+
+      try {
+        const res = await fetch(`${SHEET1_WEB_APP_URL}?t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.wishes)) {
+          renderWishes(mergeWishes(data.wishes));
+        }
+      } catch (_) {}
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        name: (document.getElementById("wishName")?.value || "").trim(),
+        relation: (document.getElementById("wishRelation")?.value || "").trim(),
+        message: (document.getElementById("wishMessage")?.value || "").trim(),
+        side: "bride",
+      };
+      if (!payload.name || !payload.message) return;
+
+      if (submitBtn) submitBtn.disabled = true;
+      setStatus("Pinning your blessing...");
+
+      saveLocalWish(payload);
+      renderWishes(mergeWishes([]));
+
+      try {
+        await fetch(SHEET1_WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+        form.reset();
+        setStatus("✨ Blessing pinned");
+        setTimeout(() => {
+          setStatus("");
+          loadWishes();
+        }, 1600);
+      } catch (_) {
+        setStatus("✨ Saved on this device");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    loadWishes();
+  })();
 });

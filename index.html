@@ -242,6 +242,10 @@
     <section class="section-blush events-section" id="eventsSection">
       <h2 class="script-heading reveal-up">Wedding Events</h2>
 
+      <div id="eventFilterBanner" style="display:none; text-align:center; margin:0 auto 18px; max-width:420px; padding:12px 14px; border-radius:12px; border:1px solid rgba(217,119,6,0.5); background:rgba(255,253,245,0.92);">
+        <p id="eventFilterLabel" style="margin:0; font-family:'Montserrat',sans-serif; font-size:11px; font-weight:700; letter-spacing:1px; color:#6e1423;"></p>
+      </div>
+
       <div class="events-timeline-wrap">
         <div class="event-card luxury-border sheen-card diya-glow-card reveal-up" data-event-date="2027-01-30">
           <h3 class="event-script">Mata Ki Chowki</h3>
@@ -272,6 +276,10 @@
             <p><strong>DINNER:</strong> 8:00 PM ONWARDS</p>
             <p><strong>EVENING:</strong> DRINKS, DANCE &amp; DINE</p>
           </div>
+
+          
+
+
 
           
 
@@ -346,6 +354,12 @@
 
           
 
+
+
+          
+
+
+
           <div class="event-art-frame jharokha-frame">
             <img src="Wedding.jpeg" alt="Wedding Ceremonies" class="event-custom-img" decoding="async" />
             <div class="jharokha-arch-overlay"></div>
@@ -364,7 +378,7 @@
 
     <div class="lotus-divider" aria-hidden="true"><span>❁ ━━ ❖ ━━ ❁</span></div>
 
-    <!-- SECTION 7: WITH BLESSINGS FROM -->
+    <!-- SECTION 7: WITH BLESSINGS FROM + WALL -->
     <section class="section-blush blessings-section">
       <div class="reveal-up">
         <h2 class="script-heading">With Blessings<br/>From</h2>
@@ -381,6 +395,35 @@
             <span class="b-role">WARMEST INVITATION BY</span>
             <p class="b-names">Grover Family</p>
           </div>
+        </div>
+
+        <!-- ROYAL ASHIRWAD WALL (BRIDE SIDE) -->
+        <div class="ashirwad-wall-card luxury-border sheen-card" id="ashirwadWallCard">
+          <span class="wall-corner tl" aria-hidden="true"></span>
+          <span class="wall-corner tr" aria-hidden="true"></span>
+          <span class="wall-corner bl" aria-hidden="true"></span>
+          <span class="wall-corner br" aria-hidden="true"></span>
+          <h3 class="event-script wall-heading">Royal Ashirwad Wall</h3>
+          <p class="invite-subtext wall-subtext">Leave your blessings &amp; wishes for Tripti &amp; Shubh</p>
+          <div class="wall-divider" aria-hidden="true">✦ ❖ ✦</div>
+
+          <form id="ashirwadForm" class="ashirwad-form">
+            <div class="wall-input-row">
+              <input type="text" id="wishName" name="name" placeholder="Your Name *" required maxlength="80" />
+              <input type="text" id="wishRelation" name="relation" placeholder="Relation / City (e.g. Uncle, Delhi)" maxlength="60" />
+            </div>
+            <textarea id="wishMessage" name="message" placeholder="Write your heartfelt blessings..." required rows="3" maxlength="400"></textarea>
+            <button type="submit" class="royal-action-btn wall-submit-btn" id="wishSubmitBtn">✨ Send Blessings</button>
+          </form>
+
+          <div id="ashirwadStatus" class="ashirwad-status" role="status" aria-live="polite"></div>
+
+          <div class="wall-feed-header">
+            <span class="wall-feed-title">❖ Heartfelt Blessings</span>
+            <span id="ashirwadCountBadge" class="wall-count-badge">0 Blessings</span>
+          </div>
+
+          <div id="ashirwadList" class="ashirwad-list"></div>
         </div>
       </div>
     </section>
